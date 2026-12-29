@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+      <rect width="400" height="400" fill="#F4FBF7"/>
+      <circle cx="200" cy="200" r="138" fill="#E3F5EA"/>
+      <rect x="128" y="164" width="84" height="142" rx="28" fill="#FFFFFF" stroke="#159447" stroke-width="6"/>
+      <rect x="144" y="128" width="52" height="36" rx="10" fill="#FFD600"/>
+      <path d="M156 128 C156 96 184 96 184 128 Z" fill="#F4D06F"/>
+      <line x1="146" y1="205" x2="174" y2="205" stroke="#159447" stroke-width="5" stroke-linecap="round"/>
+      <line x1="146" y1="232" x2="168" y2="232" stroke="#159447" stroke-width="5" stroke-linecap="round"/>
+      <line x1="146" y1="259" x2="174" y2="259" stroke="#159447" stroke-width="5" stroke-linecap="round"/>
+      <rect x="226" y="216" width="82" height="88" rx="18" fill="#159447"/>
+      <path d="M226 244 L308 244" stroke="#FFD600" stroke-width="10"/>
+      <circle cx="267" cy="276" r="16" fill="#FFFFFF"/>
+      <path d="M267 268 C263 268 259 271 259 275 C259 281 267 286 267 286 C267 286 275 281 275 275 C275 271 271 268 267 268 Z" fill="#FFD600"/>
+      <path d="M282 130 L287 143 L301 143 L290 151 L294 164 L282 156 L270 164 L274 151 L263 143 L277 143 Z" fill="#FFD600"/>
+    </svg>

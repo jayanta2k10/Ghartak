@@ -1,0 +1,154 @@
+rules_version = '2';
+
+// Assumed Data Model (GHARTAK - Harmoti Quick-Commerce, DB: ghartak-db):
+// All writes across all collections are executed server-side via firebase-admin in server.js
+// after Firebase ID token verification (including email_verified checks), Zod validation,
+// atomic stock transactions, and server-side pricing/GST/coupon/OTP computation.
+//
+// - /users/{userId}: uid (string), email (string, PII), displayName (string), phone (string, PII),
+//     photoURL (string), role ('customer'|'admin'|'delivery'), status ('active'|'blocked'), wishlist (list<string>)
+// - /categories/{categoryId}: non-PII catalog aisle metadata (isActive bool)
+// - /products/{productId}: non-PII product SKU, pricing, stock, availability (isAvailable bool), serviceAreas
+// - /banners/{bannerId}: non-PII storefront promotional banners (isActive bool)
+// - /coupons/{couponId}: discount codes (admin-only direct reads; public subset served via /api/catalog)
+// - /storeSettings/{settingId}: non-PII Harmoti hub settings (doc 'default')
+// - /addresses/{addressId}: ownerId (string), recipientName, phone, addressLine, area, pincode, lat, lng (PII, max 4 enforced server-side)
+// - /orders/{orderId}: ownerId (string), deliveryExecutiveId (string|null), items, totals, paymentStatus, status, deliveryOtp (PII & secret OTP)
+// - /orderItems/{orderItemId}: ownerId (string), orderId, productId, quantity, unitPrice, lineTotal, gstAmount
+// - /payments/{paymentId}: ownerId (string), orderId, method, amount, status, transactionRef
+// - /inventoryLogs/{logId}: productId, delta, previousStock, newStock, reason, orderId, actorId
+// - /deliveryExecutives/{execId}: uid (string|null), email (PII), name, phone (PII), vehicle, earnings, location, status ('active'|'inactive')
+// - /deliveryTracking/{orderId}: ownerId (string), deliveryExecutiveId (string|null), pickup/dropoff/currentLocation, etaMinutes, status (no OTP/email/paymentRef)
+//
+// Access Matrix (deny by default; zero unauthenticated reads; all client writes denied):
+// - /users/{userId}: get -> admin | owner; list -> admin; write -> server only
+// - /categories, /banners: get, list -> admin | authenticated (isActive == true); write -> server only
+// - /products: get, list -> admin | authenticated (isAvailable == true); write -> server only
+// - /storeSettings: get -> admin | (authenticated && settingId == 'default'); list -> admin; write -> server only
+// - /coupons/{couponId}: get, list -> admin; write -> server only
+// - /addresses/{addressId}: get, list -> admin | owner; write -> server only
+// - /orders/{orderId}: get, list -> admin | owner (riders NEVER read raw order docs; OTP stays owner/admin only); write -> server only
+// - /orderItems/{orderItemId}: get, list -> admin | owner; write -> server only
+// - /payments/{paymentId}: get, list -> admin | owner; write -> server only
+// - /inventoryLogs/{logId}: get, list -> admin; write -> server only
+// - /deliveryExecutives/{execId}: get -> admin | linked rider (uid == auth.uid); list -> admin; write -> server only
+// - /deliveryTracking/{orderId}: get -> admin | owner | active assigned rider (in-flight statuses only); list -> admin | owner; write -> server only
+// - /admins/{adminId}: get, list -> super admin; write -> server only
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.get('email', '') == 'jayantasaha201084@gmail.com'
+        && request.auth.token.get('email_verified', false) == true;
+    }
+
+    function isActiveAssignedRider(data) {
+      return isAuthenticated()
+        && data.get('status', '') in ['rider_assigned', 'picked_up', 'out_for_delivery']
+        && data.get('deliveryExecutiveId', null) is string
+        && data.get('deliveryExecutiveId', '') != ''
+        && exists(/databases/$(database)/documents/deliveryExecutives/$(data.deliveryExecutiveId))
+        && get(/databases/$(database)/documents/deliveryExecutives/$(data.deliveryExecutiveId)).data.get('status', '') == 'active'
+        && get(/databases/$(database)/documents/deliveryExecutives/$(data.deliveryExecutiveId)).data.get('uid', '') == request.auth.uid;
+    }
+
+    // User Profiles (contain PII: email, phone) - owner or admin read only; server writes only
+    match /users/{userId} {
+      allow get: if isAdmin() || isOwner(userId);
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Storefront catalog (public UI fetches via /api/catalog; direct client SDK reads require auth + active/available)
+    match /categories/{categoryId} {
+      allow get, list: if isAdmin() || (isAuthenticated() && resource.data.get('isActive', false) == true);
+      allow create, update, delete: if false;
+    }
+
+    match /products/{productId} {
+      allow get, list: if isAdmin() || (isAuthenticated() && resource.data.get('isAvailable', false) == true);
+      allow create, update, delete: if false;
+    }
+
+    match /banners/{bannerId} {
+      allow get, list: if isAdmin() || (isAuthenticated() && resource.data.get('isActive', false) == true);
+      allow create, update, delete: if false;
+    }
+
+    match /storeSettings/{settingId} {
+      allow get: if isAdmin() || (isAuthenticated() && settingId == 'default');
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Coupons internal fields (usageLimit, usedCount, expiresAt) restricted to admin; public previews served via /api/catalog
+    match /coupons/{couponId} {
+      allow get, list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Saved customer addresses (PII; max 4 enforced by server.js)
+    match /addresses/{addressId} {
+      allow get, list: if isAdmin() || (isAuthenticated() && resource.data.get('ownerId', '') == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    // Orders (PII, totals, secret deliveryOtp) - strictly owner or admin read; delivery partners use masked server API
+    match /orders/{orderId} {
+      allow get, list: if isAdmin() || (isAuthenticated() && resource.data.get('ownerId', '') == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    // Normalized server-written order line items
+    match /orderItems/{orderItemId} {
+      allow get, list: if isAdmin() || (isAuthenticated() && resource.data.get('ownerId', '') == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    // Server-managed payment & refund ledger
+    match /payments/{paymentId} {
+      allow get, list: if isAdmin() || (isAuthenticated() && resource.data.get('ownerId', '') == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    // Server-written inventory audit trail (admin read only)
+    match /inventoryLogs/{logId} {
+      allow get, list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Delivery executives (contain PII: email, phone)
+    match /deliveryExecutives/{execId} {
+      allow get: if isAdmin() || (isAuthenticated() && resource.data.get('uid', '') == request.auth.uid);
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Live GPS tracking (no OTP/email/paymentRef; scoped to admin, order owner, or active assigned rider during in-flight delivery)
+    match /deliveryTracking/{orderId} {
+      allow get: if isAdmin() || (isAuthenticated() && resource.data.get('ownerId', '') == request.auth.uid) || isActiveAssignedRider(resource.data);
+      allow list: if isAdmin() || (isAuthenticated() && resource.data.get('ownerId', '') == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    // Sub-admins & granular permissions (Super Admin only read; server writes only)
+    match /admins/{adminId} {
+      allow get, list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

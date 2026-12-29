@@ -1,0 +1,333 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Registered customer, admin, or delivery executive profile synced with Firebase Auth.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 20 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["customer", "admin", "delivery"] },
+        "status": { "type": "string", "enum": ["active", "blocked"] },
+        "wishlist": { "type": "array", "maxItems": 200, "items": { "type": "string" } },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["uid", "email", "displayName", "role", "status"]
+    },
+    "Category": {
+      "title": "Product Category",
+      "description": "Top-level grocery category displayed in customer storefront.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80 },
+        "name": { "type": "string", "maxLength": 80 },
+        "slug": { "type": "string", "maxLength": 80, "pattern": "^[a-z0-9-]+$" },
+        "description": { "type": "string", "maxLength": 300 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "sortOrder": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "tint": { "type": "string", "maxLength": 20 }
+      },
+      "required": ["id", "name", "slug", "sortOrder", "isActive"]
+    },
+    "Product": {
+      "title": "Grocery Product",
+      "description": "Catalog SKU available for quick delivery across Harmoti service zones.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80 },
+        "name": { "type": "string", "maxLength": 140 },
+        "categoryId": { "type": "string", "maxLength": 80 },
+        "categoryName": { "type": "string", "maxLength": 80 },
+        "unit": { "type": "string", "maxLength": 40 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "mrp": { "type": "number" },
+        "price": { "type": "number" },
+        "discountPercent": { "type": "number" },
+        "gstPercent": { "type": "number" },
+        "stock": { "type": "number" },
+        "lowStockThreshold": { "type": "number" },
+        "imageUrl": { "type": "string", "maxLength": 150000 },
+        "isAvailable": { "type": "boolean" },
+        "isBestSeller": { "type": "boolean" },
+        "isRecommended": { "type": "boolean" },
+        "isRecentlyAdded": { "type": "boolean" },
+        "isSpecialOffer": { "type": "boolean" },
+        "serviceAreas": { "type": "array", "items": { "type": "string" } },
+        "rating": { "type": "number" },
+        "reviewCount": { "type": "number" },
+        "sku": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "name", "categoryId", "mrp", "price", "stock", "isAvailable"]
+    },
+    "Address": {
+      "title": "Customer Address",
+      "description": "Saved delivery address (maximum 4 per customer enforced by backend).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "label": { "type": "string", "enum": ["Home", "Work", "Other"] },
+        "recipientName": { "type": "string", "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 20 },
+        "addressLine": { "type": "string", "maxLength": 300 },
+        "landmark": { "type": "string", "maxLength": 150 },
+        "area": { "type": "string", "maxLength": 80 },
+        "city": { "type": "string", "maxLength": 80 },
+        "state": { "type": "string", "maxLength": 80 },
+        "pincode": { "type": "string", "maxLength": 10 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "isDefault": { "type": "boolean" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["ownerId", "label", "recipientName", "phone", "addressLine", "area"]
+    },
+    "Order": {
+      "title": "Customer Order",
+      "description": "Order document supporting the 7-stage fulfillment pipeline and delivery OTP.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "maxLength": 40 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 100 },
+        "customerEmail": { "type": "string", "maxLength": 200 },
+        "customerPhone": { "type": "string", "maxLength": 20 },
+        "addressSnapshot": { "type": "object" },
+        "items": { "type": "array", "maxItems": 50, "items": { "type": "object" } },
+        "statusHistory": { "type": "array", "items": { "type": "object" } },
+        "paymentRef": { "type": "string", "maxLength": 120 },
+        "subtotal": { "type": "number" },
+        "discountAmount": { "type": "number" },
+        "deliveryCharge": { "type": "number" },
+        "gstAmount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["online", "cod"] },
+        "paymentStatus": { "type": "string", "enum": ["paid", "pending", "refunded"] },
+        "status": {
+          "type": "string",
+          "enum": ["placed", "confirmed", "preparing", "rider_assigned", "picked_up", "out_for_delivery", "delivered", "cancelled", "rejected"]
+        },
+        "deliveryExecutiveId": { "type": ["string", "null"], "maxLength": 128 },
+        "deliveryOtp": { "type": "string", "maxLength": 6 },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["orderNumber", "ownerId", "totalAmount", "paymentMethod", "status"]
+    },
+    "OrderItem": {
+      "title": "Order Item",
+      "description": "Normalized server-written order line item for sales analytics and reports.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "maxLength": 80 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "productId": { "type": "string", "maxLength": 80 },
+        "productName": { "type": "string", "maxLength": 140 },
+        "categoryId": { "type": "string", "maxLength": 80 },
+        "quantity": { "type": "number" },
+        "unitPrice": { "type": "number" },
+        "lineTotal": { "type": "number" },
+        "gstAmount": { "type": "number" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["orderId", "ownerId", "productId", "quantity", "unitPrice", "lineTotal"]
+    },
+    "Payment": {
+      "title": "Payment Record",
+      "description": "Server-managed payment and refund ledger entry.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "maxLength": 80 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "method": { "type": "string", "enum": ["online", "cod"] },
+        "amount": { "type": "number" },
+        "status": { "type": "string", "enum": ["paid", "pending", "refunded", "failed"] },
+        "transactionRef": { "type": "string", "maxLength": 120 },
+        "provider": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["orderId", "ownerId", "method", "amount", "status"]
+    },
+    "InventoryLog": {
+      "title": "Inventory Audit Log",
+      "description": "Server-recorded stock deduction, restock, and cancellation return log.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "maxLength": 80 },
+        "productName": { "type": "string", "maxLength": 140 },
+        "delta": { "type": "number" },
+        "previousStock": { "type": "number" },
+        "newStock": { "type": "number" },
+        "reason": { "type": "string", "enum": ["order", "restock", "cancel", "manual"] },
+        "orderId": { "type": "string", "maxLength": 80 },
+        "actorId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["productId", "delta", "previousStock", "newStock", "reason"]
+    },
+    "DeliveryExecutive": {
+      "title": "Delivery Executive",
+      "description": "Delivery partner profile, availability, earnings, and last known location.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": ["string", "null"], "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200 },
+        "name": { "type": "string", "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 20 },
+        "vehicleType": { "type": "string", "maxLength": 40 },
+        "vehicleNumber": { "type": "string", "maxLength": 30 },
+        "isOnline": { "type": "boolean" },
+        "isAvailable": { "type": "boolean" },
+        "todayEarnings": { "type": "number" },
+        "totalEarnings": { "type": "number" },
+        "completedDeliveries": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "inactive"] }
+      },
+      "required": ["email", "name", "phone", "status"]
+    },
+    "DeliveryTracking": {
+      "title": "Live Delivery Tracking",
+      "description": "Real-time pickup, dropoff, rider coordinates, and polyline route per order.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "maxLength": 80 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "deliveryExecutiveId": { "type": ["string", "null"], "maxLength": 128 },
+        "status": { "type": "string", "maxLength": 40 },
+        "etaMinutes": { "type": "number" },
+        "distanceMeters": { "type": "number" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["orderId", "ownerId", "status"]
+    },
+    "Coupon": {
+      "title": "Discount Coupon",
+      "description": "Promotional coupon validated server-side during checkout.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "maxLength": 30 },
+        "title": { "type": "string", "maxLength": 100 },
+        "discountType": { "type": "string", "enum": ["percent", "flat"] },
+        "discountValue": { "type": "number" },
+        "minOrderValue": { "type": "number" },
+        "maxDiscount": { "type": "number" },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["code", "discountType", "discountValue", "isActive"]
+    },
+    "Banner": {
+      "title": "Promotional Banner",
+      "description": "Homepage carousel/highlight promotional banner managed by admin.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 120 },
+        "subtitle": { "type": "string", "maxLength": 240 },
+        "ctaText": { "type": "string", "maxLength": 40 },
+        "ctaLink": { "type": "string", "maxLength": 200 },
+        "imageUrl": { "type": "string", "maxLength": 150000 },
+        "sortOrder": { "type": "number" },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["title", "ctaLink", "isActive"]
+    },
+    "StoreSettings": {
+      "title": "Store Settings",
+      "description": "Global Pathali Pahar to Harmoti corridor configuration managed by admins.",
+      "type": "object",
+      "properties": {
+        "storeName": { "type": "string", "maxLength": 80 },
+        "slogan": { "type": "string", "maxLength": 120 },
+        "deliveryCharge": { "type": "number" },
+        "freeDeliveryAbove": { "type": "number" },
+        "minOrderValue": { "type": "number" },
+        "deliveryRadiusKm": { "type": "number" },
+        "operatingHours": { "type": "string", "maxLength": 100 },
+        "codEnabled": { "type": "boolean" },
+        "serviceAvailable": { "type": "boolean" },
+        "allowedPincodes": { "type": "array", "maxItems": 30, "items": { "type": "string" } },
+        "corridorBounds": { "type": "object" },
+        "corridorVersion": { "type": "number" }
+      },
+      "required": ["storeName", "deliveryCharge", "minOrderValue", "codEnabled", "serviceAvailable"]
+    },
+    "AdminMember": {
+      "title": "Sub-Admin Member",
+      "description": "Delegated admin below Super Admin jayantasaha201084@gmail.com with granular permissions.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 200 },
+        "name": { "type": "string", "maxLength": 100 },
+        "permissions": { "type": "array", "maxItems": 12, "items": { "type": "string" } },
+        "status": { "type": "string", "enum": ["active", "inactive"] },
+        "addedBy": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["email", "name", "permissions", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profiles keyed by Firebase Auth UID"
+    },
+    "/admins/{adminId}": {
+      "schema": "AdminMember",
+      "description": "Delegated sub-admins managed strictly by Super Admin"
+    },
+    "/categories/{categoryId}": {
+      "schema": "Category",
+      "description": "Product categories"
+    },
+    "/products/{productId}": {
+      "schema": "Product",
+      "description": "Product catalog and live inventory"
+    },
+    "/addresses/{addressId}": {
+      "schema": "Address",
+      "description": "Saved customer delivery addresses (max 4)"
+    },
+    "/orders/{orderId}": {
+      "schema": "Order",
+      "description": "Customer orders across all fulfillment stages"
+    },
+    "/orderItems/{orderItemId}": {
+      "schema": "OrderItem",
+      "description": "Normalized server-written order line items"
+    },
+    "/payments/{paymentId}": {
+      "schema": "Payment",
+      "description": "Server-written payment and refund ledger"
+    },
+    "/inventoryLogs/{logId}": {
+      "schema": "InventoryLog",
+      "description": "Server-written inventory movement audit trail"
+    },
+    "/deliveryExecutives/{execId}": {
+      "schema": "DeliveryExecutive",
+      "description": "Delivery executive profiles and status"
+    },
+    "/deliveryTracking/{orderId}": {
+      "schema": "DeliveryTracking",
+      "description": "Live GPS tracking document keyed by orderId"
+    },
+    "/coupons/{couponId}": {
+      "schema": "Coupon",
+      "description": "Promotional discount coupons"
+    },
+    "/banners/{bannerId}": {
+      "schema": "Banner",
+      "description": "Homepage promotional banners"
+    },
+    "/storeSettings/{settingId}": {
+      "schema": "StoreSettings",
+      "description": "Singleton store settings document (default)"
+    }
+  }
+}
